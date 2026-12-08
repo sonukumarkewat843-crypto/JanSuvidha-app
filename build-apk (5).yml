@@ -1,0 +1,425 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/build-apk.yml']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: App ki files banao
+        run: |
+          mkdir -p app/src/main/java/com/jansuvidhamp/app app/src/main/res/drawable
+
+          mkdir -p app/src/main/assets
+          cat > app/src/main/assets/index.html <<'EOF'
+          <!doctype html>
+          <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+          <style>
+          body{margin:0;font-family:sans-serif;background:#eef2f8;color:#14213d;padding-bottom:80px}
+          header{position:sticky;top:0;background:#0B3D91;color:#fff;padding:12px}
+          h1{font-size:20px;margin:0 0 8px}
+          input{box-sizing:border-box;width:100%;padding:12px;font-size:16px;border:0;border-radius:8px}
+          .web{display:block;margin:10px;padding:14px;background:#138808;color:#fff;border-radius:10px;text-align:center;text-decoration:none;font-weight:bold}
+          details{margin:10px;background:#fff;border-radius:10px}
+          summary{padding:15px;font-size:17px;font-weight:bold}
+          details div{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 12px}
+          details a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px;border:1px solid #c5d0e6;border-radius:8px;color:#0B3D91;text-decoration:none}
+          p{margin:14px;font-size:13px;line-height:1.6}
+          nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #c5d0e6}
+          nav a{flex:1;text-align:center;padding:9px 0;font-size:12px;color:#14213d;text-decoration:none}
+          [hidden]{display:none!important}
+          </style></head><body>
+          <header><h1>Jan Suvidha MP</h1><input id="q" type="search" placeholder="सेवा खोजें: आधार, PAN, राशन..."></header>
+          <a class="web" href="https://jansuvidhamp.blogspot.com/">📰 नई योजना और नौकरी की खबरें पढ़ें</a>
+          <details open><summary>🪪 आधार और पहचान</summary><div>
+          <a href="https://myaadhaar.uidai.gov.in">आधार डाउनलोड-अपडेट</a>
+          <a href="https://www.pan.utiitsl.com">PAN कार्ड</a>
+          <a href="https://voters.eci.gov.in">वोटर ID</a>
+          <a href="https://www.passportindia.gov.in">पासपोर्ट</a>
+          <a href="https://www.digilocker.gov.in">डिजिलॉकर</a>
+          <a href="https://nfsa.gov.in">राशन कार्ड</a>
+          <a href="https://eshram.gov.in">ई-श्रम कार्ड</a>
+          <a href="https://web.umang.gov.in">UMANG सभी सेवाएँ</a>
+          </div></details>
+          <details><summary>📜 प्रमाण पत्र (आय, जाति, निवास)</summary><div>
+          <a href="https://dc.crsorgi.gov.in">जन्म-मृत्यु प्रमाण पत्र</a>
+          <a href="https://mpedistrict.gov.in">MP e-District</a>
+          <a href="https://edistrict.up.gov.in">UP e-District</a>
+          <a href="https://serviceonline.bihar.gov.in">बिहार RTPS</a>
+          <a href="https://serviceonline.gov.in">अन्य राज्य ServicePlus</a>
+          <a href="https://samagra.gov.in">समग्र आईडी (MP)</a>
+          </div></details>
+          <details><summary>🏛️ सरकारी योजना</summary><div>
+          <a href="https://www.myscheme.gov.in">अपनी योजना खोजें</a>
+          <a href="https://pmkisan.gov.in">PM किसान किस्त</a>
+          <a href="https://pmayg.nic.in">PM आवास ग्रामीण</a>
+          <a href="https://pmay-urban.gov.in">PM आवास शहरी</a>
+          <a href="https://www.pmuy.gov.in">उज्ज्वला गैस</a>
+          <a href="https://pmvishwakarma.gov.in">PM विश्वकर्मा</a>
+          <a href="https://pmsuryaghar.gov.in">PM सूर्य घर</a>
+          <a href="https://cmladlibahna.mp.gov.in">लाड़ली बहना (MP)</a>
+          <a href="https://ladlilaxmi.mp.gov.in">लाड़ली लक्ष्मी (MP)</a>
+          <a href="https://sambal.mp.gov.in">संबल (MP)</a>
+          <a href="https://mmsky.mp.gov.in">सीखो कमाओ (MP)</a>
+          <a href="https://nrega.nic.in">मनरेगा</a>
+          <a href="https://www.nsiindia.gov.in">सुकन्या समृद्धि</a>
+          <a href="https://swachhbharatmission.gov.in">शौचालय योजना</a>
+          </div></details>
+          <details id="job"><summary>💼 नौकरी, रिजल्ट, एडमिट कार्ड</summary><div>
+          <a href="https://www.upsc.gov.in">UPSC</a>
+          <a href="https://ssc.gov.in">SSC</a>
+          <a href="https://www.rrbapply.gov.in">रेलवे RRB</a>
+          <a href="https://www.ibps.in">IBPS बैंक</a>
+          <a href="https://joinindianarmy.nic.in">थल सेना</a>
+          <a href="https://www.joinindiannavy.gov.in">नौसेना</a>
+          <a href="https://agnipathvayu.cdac.in">अग्निवीर वायु</a>
+          <a href="https://esb.mp.gov.in">MPESB</a>
+          <a href="https://www.ncs.gov.in">करियर सर्विस</a>
+          <a href="https://www.nta.ac.in">NTA परीक्षा</a>
+          <a href="https://results.cbse.nic.in">CBSE रिजल्ट</a>
+          <a href="https://mpbse.nic.in">MP बोर्ड</a>
+          </div></details>
+          <details><summary>🎓 पढ़ाई और स्कॉलरशिप</summary><div>
+          <a href="https://scholarships.gov.in">नेशनल स्कॉलरशिप</a>
+          <a href="https://scholarshipportal.mp.nic.in">MP स्कॉलरशिप</a>
+          <a href="https://pmvidyalaxmi.co.in">विद्या लक्ष्मी लोन</a>
+          <a href="https://www.skillindiadigital.gov.in">स्किल इंडिया</a>
+          <a href="https://swayam.gov.in">SWAYAM फ्री कोर्स</a>
+          <a href="https://www.nios.ac.in">NIOS</a>
+          </div></details>
+          <details><summary>🏥 स्वास्थ्य</summary><div>
+          <a href="https://beneficiary.nha.gov.in">आयुष्मान कार्ड</a>
+          <a href="https://abha.abdm.gov.in">ABHA हेल्थ ID</a>
+          <a href="https://ors.gov.in">अस्पताल अपॉइंटमेंट</a>
+          <a href="https://esanjeevani.mohfw.gov.in">ई-संजीवनी डॉक्टर</a>
+          <a href="https://janaushadhi.gov.in">जन औषधि</a>
+          <a href="https://uwin.mohfw.gov.in">टीकाकरण U-WIN</a>
+          </div></details>
+          <details><summary>👵 पेंशन, महिला, बच्चे, दिव्यांग</summary><div>
+          <a href="https://nsap.nic.in">वृद्धा/विधवा पेंशन</a>
+          <a href="https://npstrust.org.in">अटल पेंशन/NPS</a>
+          <a href="https://jeevanpramaan.gov.in">जीवन प्रमाण</a>
+          <a href="https://www.swavlambancard.gov.in">दिव्यांग UDID कार्ड</a>
+          <a href="https://missionshakti.wcd.gov.in">मिशन शक्ति</a>
+          <a href="https://www.poshantracker.in">आंगनवाड़ी पोषण</a>
+          <a href="https://cara.wcd.gov.in">बच्चा गोद लेना</a>
+          </div></details>
+          <details><summary>🏦 बैंक खाता</summary><div>
+          <a href="https://www.au.bank.in/personal-banking/savings-account">AU Small Finance Bank</a>
+          <a href="https://sbi.bank.in">SBI</a>
+          <a href="https://pnb.bank.in">PNB</a>
+          <a href="https://bankofbaroda.bank.in">Bank of Baroda</a>
+          <a href="https://canarabank.bank.in">Canara</a>
+          <a href="https://unionbankofindia.bank.in">Union Bank</a>
+          <a href="https://indianbank.bank.in">Indian Bank</a>
+          <a href="https://hdfc.bank.in">HDFC</a>
+          <a href="https://icici.bank.in">ICICI</a>
+          <a href="https://axis.bank.in">Axis</a>
+          <a href="https://ippbonline.bank.in">India Post Bank</a>
+          <a href="https://www.pmjdy.gov.in">जन धन योजना</a>
+          <a href="https://udgam.rbi.org.in">लावारिस पैसा खोजें</a>
+          </div></details>
+          <details><summary>💰 PF, टैक्स, लोन</summary><div>
+          <a href="https://passbook.epfindia.gov.in">PF पासबुक</a>
+          <a href="https://unifiedportal-mem.epfindia.gov.in/memberinterface/">EPFO लॉगिन</a>
+          <a href="https://www.incometax.gov.in">इनकम टैक्स</a>
+          <a href="https://www.gst.gov.in">GST</a>
+          <a href="https://udyamregistration.gov.in">उद्यम रजिस्ट्रेशन</a>
+          <a href="https://www.mudra.org.in">मुद्रा लोन</a>
+          <a href="https://www.jansamarth.in">जन समर्थ लोन</a>
+          <a href="https://pmsvanidhi.mohua.gov.in">PM स्वनिधि</a>
+          <a href="https://licindia.in">LIC</a>
+          <a href="https://www.jansuraksha.gov.in">जन सुरक्षा बीमा</a>
+          </div></details>
+          <details><summary>🚗 गाड़ी और लाइसेंस</summary><div>
+          <a href="https://sarathi.parivahan.gov.in">ड्राइविंग लाइसेंस</a>
+          <a href="https://vahan.parivahan.gov.in">गाड़ी RC</a>
+          <a href="https://echallan.parivahan.gov.in">ई-चालान</a>
+          <a href="https://parivahan.gov.in">परिवहन सेवा</a>
+          </div></details>
+          <details><summary>📱 मोबाइल और साइबर</summary><div>
+          <a href="https://tafcop.sancharsaathi.gov.in">मेरे नाम पर कितने सिम</a>
+          <a href="https://www.ceir.gov.in">खोया मोबाइल ब्लॉक</a>
+          <a href="https://www.sancharsaathi.gov.in">संचार साथी</a>
+          <a href="https://www.cybercrime.gov.in">साइबर ठगी शिकायत</a>
+          </div></details>
+          <details><summary>🚆 रेल, गैस, बिजली, डाक</summary><div>
+          <a href="https://www.irctc.co.in">रेल टिकट IRCTC</a>
+          <a href="https://enquiry.indianrail.gov.in">ट्रेन/PNR</a>
+          <a href="https://www.mylpg.in">गैस सिलेंडर</a>
+          <a href="https://www.mpez.co.in">MP बिजली (पूर्व क्षेत्र)</a>
+          <a href="https://www.indiapost.gov.in">इंडिया पोस्ट</a>
+          </div></details>
+          <details><summary>⚖️ शिकायत और कानून</summary><div>
+          <a href="https://pgportal.gov.in">सरकारी शिकायत</a>
+          <a href="https://cmhelpline.mp.gov.in">MP CM हेल्पलाइन</a>
+          <a href="https://rtionline.gov.in">RTI ऑनलाइन</a>
+          <a href="https://consumerhelpline.gov.in">उपभोक्ता शिकायत</a>
+          <a href="https://services.ecourts.gov.in">कोर्ट केस स्थिति</a>
+          <a href="https://shebox.wcd.gov.in">कार्यस्थल उत्पीड़न</a>
+          </div></details>
+          <details id="land"><summary>🌾 जमीन रिकॉर्ड</summary><div>
+          <a href="https://webgis2.mpbhulekh.gov.in">मध्य प्रदेश</a>
+          <a href="https://upbhulekh.gov.in">उत्तर प्रदेश</a>
+          <a href="https://biharbhumi.bihar.gov.in">बिहार</a>
+          <a href="https://apnakhata.rajasthan.gov.in">राजस्थान</a>
+          <a href="https://bhuiyan.cg.nic.in">छत्तीसगढ़</a>
+          <a href="https://bhulekh.mahabhumi.gov.in">महाराष्ट्र</a>
+          <a href="https://anyror.gujarat.gov.in">गुजरात</a>
+          <a href="https://jamabandi.nic.in">हरियाणा</a>
+          <a href="https://jamabandi.punjab.gov.in">पंजाब</a>
+          <a href="https://jharbhoomi.jharkhand.gov.in">झारखंड</a>
+          <a href="https://bhulekh.uk.gov.in">उत्तराखंड</a>
+          <a href="https://himbhoomilmk.nic.in">हिमाचल</a>
+          <a href="https://dlrc.delhi.gov.in">दिल्ली</a>
+          <a href="https://banglarbhumi.gov.in">पश्चिम बंगाल</a>
+          <a href="https://bhulekh.ori.nic.in">ओडिशा</a>
+          <a href="https://ilrms.assam.gov.in">असम</a>
+          <a href="https://landrecords.karnataka.gov.in">कर्नाटक</a>
+          <a href="https://eservices.tn.gov.in">तमिलनाडु</a>
+          <a href="https://bhubharati.telangana.gov.in">तेलंगाना</a>
+          <a href="https://meebhoomi.ap.gov.in">आंध्र प्रदेश</a>
+          <a href="https://entebhoomi.kerala.gov.in">केरल</a>
+          <a href="https://dslr.goa.gov.in">गोवा</a>
+          <a href="https://jami.tripura.gov.in">त्रिपुरा</a>
+          <a href="https://louchapathap.nic.in">मणिपुर</a>
+          <a href="https://land.arunachal.gov.in">अरुणाचल</a>
+          <a href="https://landrevenue.mizoram.gov.in">मिज़ोरम</a>
+          <a href="https://dolr.nagaland.gov.in">नागालैंड</a>
+          <a href="https://jkrevenue.nic.in">जम्मू-कश्मीर</a>
+          <a href="https://landrecords.ladakh.gov.in">लद्दाख</a>
+          </div></details>
+          <details><summary>🗺️ राज्य सरकार पोर्टल</summary><div>
+          <a href="https://mp.gov.in">मध्य प्रदेश</a>
+          <a href="https://up.gov.in">उत्तर प्रदेश</a>
+          <a href="https://state.bihar.gov.in">बिहार</a>
+          <a href="https://rajasthan.gov.in">राजस्थान</a>
+          <a href="https://cgstate.gov.in">छत्तीसगढ़</a>
+          <a href="https://maharashtra.gov.in">महाराष्ट्र</a>
+          <a href="https://gujaratindia.gov.in">गुजरात</a>
+          <a href="https://haryana.gov.in">हरियाणा</a>
+          <a href="https://punjab.gov.in">पंजाब</a>
+          <a href="https://jharkhand.gov.in">झारखंड</a>
+          <a href="https://uk.gov.in">उत्तराखंड</a>
+          <a href="https://himachal.nic.in">हिमाचल</a>
+          <a href="https://delhi.gov.in">दिल्ली</a>
+          <a href="https://wb.gov.in">पश्चिम बंगाल</a>
+          <a href="https://odisha.gov.in">ओडिशा</a>
+          <a href="https://assam.gov.in">असम</a>
+          <a href="https://karnataka.gov.in">कर्नाटक</a>
+          <a href="https://www.tn.gov.in">तमिलनाडु</a>
+          <a href="https://www.telangana.gov.in">तेलंगाना</a>
+          <a href="https://www.ap.gov.in">आंध्र प्रदेश</a>
+          <a href="https://kerala.gov.in">केरल</a>
+          <a href="https://www.goa.gov.in">गोवा</a>
+          <a href="https://tripura.gov.in">त्रिपुरा</a>
+          <a href="https://manipur.gov.in">मणिपुर</a>
+          <a href="https://meghalaya.gov.in">मेघालय</a>
+          <a href="https://mizoram.gov.in">मिज़ोरम</a>
+          <a href="https://nagaland.gov.in">नागालैंड</a>
+          <a href="https://arunachalpradesh.gov.in">अरुणाचल</a>
+          <a href="https://sikkim.gov.in">सिक्किम</a>
+          <a href="https://jk.gov.in">जम्मू-कश्मीर</a>
+          <a href="https://ladakh.gov.in">लद्दाख</a>
+          <a href="https://chandigarh.gov.in">चंडीगढ़</a>
+          <a href="https://www.py.gov.in">पुडुचेरी</a>
+          <a href="https://www.andaman.gov.in">अंडमान निकोबार</a>
+          <a href="https://lakshadweep.gov.in">लक्षद्वीप</a>
+          <a href="https://ddd.gov.in">दादरा, दमन दीव</a>
+          </div></details>
+          <details id="help"><summary>📞 हेल्पलाइन (दबाकर कॉल करें)</summary><div>
+          <a href="tel:112">आपातकाल 112</a>
+          <a href="tel:1930">साइबर ठगी 1930</a>
+          <a href="tel:108">एम्बुलेंस 108</a>
+          <a href="tel:181">महिला 181</a>
+          <a href="tel:1098">चाइल्ड 1098</a>
+          <a href="tel:139">रेल मदद 139</a>
+          <a href="tel:14567">बुज़ुर्ग 14567</a>
+          <a href="tel:1915">उपभोक्ता 1915</a>
+          <a href="tel:14555">आयुष्मान 14555</a>
+          <a href="tel:18001801551">किसान कॉल सेंटर</a>
+          </div></details>
+          <p id="none" hidden>यह सेवा नहीं मिली। <a href="https://services.india.gov.in">भारत सरकार की सेवा सूची देखें</a></p>
+          <p>⚠️ Jan Suvidha MP एक निजी जानकारी ऐप है, सरकारी ऐप नहीं। आवेदन और भुगतान केवल आधिकारिक साइट पर करें। OTP, PIN, CVV किसी को न बताएँ।</p>
+          <nav><a href="#" onclick="scrollTo(0,0);return false">🏠<br>होम</a><a href="#" onclick="return go('job')">💼<br>नौकरी</a><a href="#" onclick="return go('land')">🌾<br>जमीन</a><a href="#" onclick="return go('help')">📞<br>मदद</a><a href="https://whatsapp.com/channel/0029VbELuc7BVJl673Hj4a3t">💬<br>WhatsApp</a></nav>
+          <script>
+          var q=document.getElementById('q'),all=document.querySelectorAll('details');
+          function filter(){
+            var v=q.value.trim().toLowerCase(),found=false;
+            all.forEach(function(d){
+              var title=d.querySelector('summary').textContent.toLowerCase().indexOf(v)>=0,any=false;
+              d.querySelectorAll('a').forEach(function(a){
+                var ok=!v||title||a.textContent.toLowerCase().indexOf(v)>=0;
+                a.hidden=!ok; any=any||ok;
+              });
+              d.hidden=!any; if(v)d.open=any; found=found||any;
+            });
+            document.getElementById('none').hidden=found;
+          }
+          q.addEventListener('input',filter);
+          function go(id){q.value='';filter();var d=document.getElementById(id);d.open=true;
+            scrollTo(0,d.offsetTop-document.querySelector('header').offsetHeight-8);return false}
+          </script></body></html>
+          EOF
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'JanSuvidhaMP'
+          include ':app'
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.10.1' }
+          android {
+              namespace 'com.jansuvidhamp.app'
+              compileSdk 36
+              defaultConfig {
+                  applicationId 'com.jansuvidhamp.app'
+                  minSdk 24
+                  targetSdk 36
+                  versionCode 2
+                  versionName '2.0'
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <application
+                  android:label="Jan Suvidha MP"
+                  android:icon="@drawable/icon"
+                  android:enableOnBackInvokedCallback="false"
+                  android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/drawable/icon.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp" android:height="48dp"
+              android:viewportWidth="48" android:viewportHeight="48">
+              <path android:fillColor="#0B3D91" android:pathData="M0,0h48v48h-48z"/>
+              <path android:fillColor="#FF9933" android:pathData="M24,8L40,21H8z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M12,21h24v11h-24z"/>
+              <path android:fillColor="#138808" android:pathData="M8,32h32v7h-32z"/>
+              <path android:fillColor="#0B3D91" android:pathData="M21,24h6v8h-6z"/>
+          </vector>
+          EOF
+
+          cat > app/src/main/java/com/jansuvidhamp/app/MainActivity.java <<'EOF'
+          package com.jansuvidhamp.app;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.WindowInsets;
+          import android.webkit.WebResourceError;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.FrameLayout;
+          import android.widget.Toast;
+
+          public class MainActivity extends Activity {
+              private static final String HOST = "jansuvidhamp.blogspot.com";
+              private static final String HOME = "file:///android_asset/index.html";
+              private WebView web;
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  FrameLayout root = new FrameLayout(this);
+                  root.setBackgroundColor(Color.rgb(11, 61, 145));
+                  web = new WebView(this);
+                  root.addView(web);
+                  setContentView(root);
+
+                  if (Build.VERSION.SDK_INT >= 30) {
+                      root.setOnApplyWindowInsetsListener((v, insets) -> {
+                          android.graphics.Insets i = insets.getInsets(
+                              WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                          v.setPadding(i.left, i.top, i.right, i.bottom);
+                          return WindowInsets.CONSUMED;
+                      });
+                  }
+
+                  WebSettings s = web.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri uri = request.getUrl();
+                          if ("file".equals(uri.getScheme()) || HOST.equals(uri.getHost())) return false;
+                          openOutside(uri);
+                          return true;
+                      }
+
+                      @Override
+                      public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                          if (!request.isForMainFrame()) return;
+                          String page = "<meta name='viewport' content='width=device-width'>"
+                              + "<body style='text-align:center;font-family:sans-serif;padding:60px 20px'>"
+                              + "<h2>इंटरनेट नहीं चल रहा</h2><p>नेट चालू करके दोबारा कोशिश करें।</p>"
+                              + "<a href='" + HOME + "' style='display:inline-block;padding:14px 28px;"
+                              + "background:#0B3D91;color:#fff;border-radius:8px;text-decoration:none'>सेवाओं पर लौटें</a>";
+                          view.loadDataWithBaseURL("file:///android_asset/", page, "text/html", "UTF-8", null);
+                      }
+                  });
+
+                  if (state == null || web.restoreState(state) == null) web.loadUrl(HOME);
+              }
+
+              private void openOutside(Uri uri) {
+                  try {
+                      String action = "tel".equals(uri.getScheme()) ? Intent.ACTION_DIAL : Intent.ACTION_VIEW;
+                      startActivity(new Intent(action, uri));
+                  } catch (Exception e) {
+                      Toast.makeText(this, "यह लिंक नहीं खुल पाया", Toast.LENGTH_SHORT).show();
+                  }
+              }
+
+              @Override
+              protected void onSaveInstanceState(Bundle out) {
+                  super.onSaveInstanceState(out);
+                  web.saveState(out);
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack();
+                  else super.onBackPressed();
+              }
+          }
+          EOF
+      - name: APK build karo
+        run: gradle assembleDebug --no-daemon
+      - name: APK ka naam rakho
+        run: cp app/build/outputs/apk/debug/app-debug.apk JanSuvidhaMP.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JanSuvidhaMP-APK
+          path: JanSuvidhaMP.apk
